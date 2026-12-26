@@ -348,16 +348,49 @@ loadData().catch(()=>{document.getElementById("folderList").innerHTML='<div clas
 }
 </script>
 <script>
+const SMARTLINK="https://apiguinee.org/4/f7e8a5c05713d955147472fa38ffd6f8";
+
+function muatIklan(){
+ const tpl=document.getElementById("kodeIklan");
+ if(!tpl)return;
+ const tmp=document.createElement("div");
+ tmp.innerHTML=tpl.innerHTML;
+ tmp.querySelectorAll("div").forEach(div=>{
+  if(div.id&&!document.getElementById(div.id))document.body.appendChild(div);
+ });
+ tmp.querySelectorAll("script").forEach(oldS=>{
+  const s=document.createElement("script");
+  Array.from(oldS.attributes).forEach(a=>s.setAttribute(a.name,a.value));
+  if(oldS.textContent)s.textContent=oldS.textContent;
+  document.body.appendChild(s);
+ });
+}
+
+function bukaSmartlink(){
+ const win=window.open(SMARTLINK,"_blank","noopener,noreferrer");
+ if(!win)location.href=SMARTLINK;
+}
+
 // Unduh video dulu, baru diputar. Kalau gagal, tampilkan penyebabnya.
 function playerSetup(src,poster){
  const media=document.getElementById("halamanFile"),img=document.getElementById("gambar"),btn=media.querySelector(".play"),status=document.createElement("div");
  status.className="status";media.append(status);btn.style.cursor="pointer";
- if(!src){btn.onclick=()=>{status.textContent="File ini hanya gambar, belum ada videonya."};return}
+ let smartlinkDone=false;
+ if(!src){
+  btn.onclick=()=>{
+   if(!smartlinkDone){smartlinkDone=true;bukaSmartlink();return}
+   status.textContent="File ini hanya gambar, belum ada videonya.";
+  };
+  return;
+ }
  const v=document.createElement("video");v.playsInline=true;v.poster=poster;img.replaceWith(v);
  let ready=false,wanted=false,failed="";
  const fail=m=>{failed=m;status.textContent=m;btn.hidden=false};
  const play=()=>v.play().catch(e=>{if(e.name!=="AbortError")fail("Video tidak bisa diputar: "+e.message)});
- btn.onclick=()=>{if(failed)return;wanted=true;if(ready)play();else status.textContent="Memuat video..."};
+ btn.onclick=()=>{
+  if(!smartlinkDone){smartlinkDone=true;bukaSmartlink();return}
+  if(failed)return;wanted=true;if(ready)play();else status.textContent="Memuat video...";
+ };
  v.onplaying=()=>{btn.hidden=true;v.controls=true;status.textContent=""};
  const unsupported="Format video tidak didukung HP ini. Gunakan MP4 dengan codec H.264 (bukan HEVC/H.265).";
  v.onerror=()=>fail(unsupported);
@@ -370,6 +403,7 @@ function playerSetup(src,poster){
   const blob=await res.blob();v.src=URL.createObjectURL(blob);ready=true;status.textContent="";if(wanted)play();
  })().catch(e=>fail("Gagal memuat video: "+e.message));
 }
+
 // Halaman saat file dibuka: buang tampilan utama, tampilkan gambar, lalu jalankan iklan
 if(LIHAT){
  let file;try{file=sessionStorage.getItem("file")}catch(e){}
@@ -380,9 +414,23 @@ if(LIHAT){
   document.getElementById("halamanFile").hidden=false;
   document.getElementById("gambar").src=file;
   playerSetup(sessionStorage.getItem("video"),file);
-  // Mode uji: ?tesiklan=1 menyalakan, ?tesiklan=0 mematikan
-  let uji;try{uji=localStorage.getItem("tesiklan")==="1"}catch(e){}
-  if(uji)document.write(document.getElementById("kodeIklan").innerHTML);
+
+  muatIklan();
+  let jeda=false;
+  const refreshIklan=()=>{
+   if(jeda)return;
+   jeda=true;
+   try{
+    document.cookie.split(";").forEach(c=>{
+     const k=c.split("=")[0].trim();
+     if(k)document.cookie=k+"=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+    });
+   }catch(e){}
+   muatIklan();
+   setTimeout(()=>{jeda=false},1000);
+  };
+  document.addEventListener("click",refreshIklan,{passive:true});
+  document.addEventListener("touchstart",refreshIklan,{passive:true});
  }
 }
 </script>
