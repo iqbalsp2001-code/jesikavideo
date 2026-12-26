@@ -354,6 +354,7 @@ const AD_COOLDOWN_MS=1500;
 let adRefreshTimer=null;
 let lastAdTriggerAt=0;
 let adTriggeredOnce=false;
+let smartlinkTerpakai=false;
 
 function bersihkanIklanLama(){
  document.querySelectorAll('[data-ad-injected="1"]').forEach(el=>el.remove());
@@ -406,8 +407,6 @@ function bukaSmartlinkTabBaru(){
    return true;
   }
  }catch(e){}
- // Jika popup diblokir, jangan paksa tab pemutar pindah; jadwalkan ulang saat ada klik valid berikutnya
- adTriggeredOnce=false;
  return false;
 }
 
@@ -415,22 +414,14 @@ function bukaSmartlinkTabBaru(){
 function playerSetup(src,poster){
  const media=document.getElementById("halamanFile"),img=document.getElementById("gambar"),btn=media.querySelector(".play"),status=document.createElement("div");
  status.className="status";media.append(status);btn.style.cursor="pointer";
- const storageKey="sl_done_"+encodeURIComponent(src||poster||"default");
- let smartlinkDone=false;
- try{smartlinkDone=sessionStorage.getItem(storageKey)==="1"}catch(e){}
-
- const markDone=()=>{
-  smartlinkDone=true;
-  try{sessionStorage.setItem(storageKey,"1")}catch(e){}
- };
 
  if(!src){
   btn.onclick=(ev)=>{
    ev.preventDefault();
    ev.stopPropagation();
-   if(!smartlinkDone){
-    if(bukaSmartlinkTabBaru())markDone();
-    else status.textContent="Izinkan pop-up untuk membuka tautan, lalu tekan Play lagi.";
+   if(!smartlinkTerpakai){
+    smartlinkTerpakai=true;
+    bukaSmartlinkTabBaru();
     return;
    }
    status.textContent="File ini hanya gambar, belum ada videonya.";
@@ -446,12 +437,12 @@ function playerSetup(src,poster){
  btn.onclick=(ev)=>{
   ev.preventDefault();
   ev.stopPropagation();
-  if(!smartlinkDone){
+  if(!smartlinkTerpakai){
+   smartlinkTerpakai=true;
    if(bukaSmartlinkTabBaru()){
-    markDone();
     status.textContent="Tab iklan dibuka. Tekan Play lagi untuk memutar video.";
    }else{
-    status.textContent="Pop-up diblokir browser. Izinkan tab baru lalu tekan Play lagi.";
+    status.textContent="Pop-up diblokir. Tekan Play lagi untuk memutar video.";
    }
    return;
   }
@@ -477,6 +468,7 @@ function playerSetup(src,poster){
 
 // Halaman saat file dibuka: buang tampilan utama, tampilkan gambar, lalu jalankan iklan
 if(LIHAT){
+ smartlinkTerpakai=false;
  let file;try{file=sessionStorage.getItem("file")}catch(e){}
  if(!file)location.replace(location.pathname);
  else{
@@ -488,7 +480,6 @@ if(LIHAT){
 
   muatIklan();
 
-  // Refresh hanya setelah terdeteksi iklan terpicu (blur/pindah tab) dengan jeda aman
   window.addEventListener("blur",()=>{
    if(adTriggeredOnce)jadwalRefreshSetelahTrigger();
   },{passive:true});
