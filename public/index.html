@@ -108,12 +108,14 @@ button,input{font:inherit}button{cursor:pointer}
 .ad-rotator[hidden]{display:none!important}
 .ad-rotator .ad-close{position:absolute;top:6px;right:8px;width:24px;height:24px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
 .ad-rotator .ad-stage{width:100%;max-height:calc(34dvh - 38px);overflow:hidden;display:flex;align-items:center;justify-content:center}
-.ad-stack{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:45;width:min(380px,calc(100vw - 20px));max-height:74dvh;pointer-events:none;display:flex;flex-direction:column;gap:8px}
-.ad-stack[hidden]{display:none!important}
-.ad-card{position:relative;background:#14141af7;border:1px solid var(--line);border-radius:18px;padding:30px 10px 10px;box-shadow:0 14px 36px #000c;overflow:hidden;pointer-events:auto;min-height:92px}
-.ad-card .ad-close{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;z-index:3}
-.ad-card .ad-body{width:100%;min-height:60px;max-height:22dvh;overflow:auto;display:flex;align-items:center;justify-content:center}
-.ad-card iframe{width:320px;max-width:100%;height:70px;border:0;display:block}
+.ad-layer{position:fixed;z-index:45;width:min(330px,calc(100vw - 24px));max-height:36dvh;background:#14141af7;border:1px solid var(--line);border-radius:18px;padding:30px 10px 10px;box-shadow:0 14px 36px #000c;overflow:hidden}
+.ad-layer[hidden]{display:none!important}
+.ad-layer.pos-0{left:50%;top:36%;transform:translate(-50%,-50%);z-index:46}
+.ad-layer.pos-1{left:52%;top:54%;transform:translate(-50%,-50%);z-index:47}
+.ad-layer.pos-2{left:48%;top:70%;transform:translate(-50%,-50%);z-index:48}
+.ad-layer .ad-close{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;z-index:3}
+.ad-layer .ad-body{width:100%;max-height:26dvh;overflow:auto;display:flex;align-items:center;justify-content:center}
+.ad-layer iframe{width:320px;max-width:100%;height:70px;border:0;display:block}
 </style>
 </head>
 <body>
@@ -366,51 +368,26 @@ const SOCIAL_SRC="https://carwheelcn.com/14/a39a56b574a701fb310c409cd97acef3";
 const BANNER_KEY="b05ff3555a2e972f2efb475f061cc115";
 const BANNER_SRC="https://carwheelcn.com/22/b05ff3555a2e972f2efb475f061cc115";
 
-const STACK_COOLDOWN_MS=10000;
+const LAYER_COOLDOWN_MS=10000;
 const POP_COOLDOWN_MS=4000;
 
 let smartlinkTerpakai=false;
-let stackEl=null;
-let stackCooldownUntil=0;
-let stackTimer=null;
+let topZ=50;
 
-let popStep=0;
-let popTimer=null;
-let popCooldownUntil=0;
-let popClicksInCycle=0;
+const layerState={
+ banner:{el:null,timer:null,cooldownUntil:0,pos:"pos-0"},
+ native:{el:null,timer:null,cooldownUntil:0,pos:"pos-1"},
+ social:{el:null,timer:null,cooldownUntil:0,pos:"pos-2"}
+};
 
-function pastikanStack(){
- if(stackEl)return;
- stackEl=document.createElement("div");
- stackEl.className="ad-stack";
- stackEl.hidden=true;
- document.body.appendChild(stackEl);
-}
+function pastikanLayer(key,title,buildBody){
+ const st=layerState[key];
+ if(st.el)return st.el;
 
-function bersihkanBannerStack(){
- document.querySelectorAll('[data-ad-stack-item="1"]').forEach(el=>el.remove());
-}
-
-function jadwalMunculStack(){
- clearTimeout(stackTimer);
- const sisa=Math.max(0,stackCooldownUntil-Date.now());
- stackTimer=setTimeout(()=>{
-  if(document.visibilityState==="visible"&&Date.now()>=stackCooldownUntil){
-   renderStackIklan();
-  }
- },sisa);
-}
-
-function tutupStackDenganCooldown(){
- stackCooldownUntil=Date.now()+STACK_COOLDOWN_MS;
- if(stackEl)stackEl.hidden=true;
- jadwalMunculStack();
-}
-
-function buatCard(title,buildBody){
- const card=document.createElement("div");
- card.className="ad-card";
- card.setAttribute("data-ad-stack-item","1");
+ const el=document.createElement("div");
+ el.className="ad-layer "+st.pos;
+ el.dataset.adKey=key;
+ el.hidden=true;
 
  const closeBtn=document.createElement("button");
  closeBtn.type="button";
@@ -420,97 +397,121 @@ function buatCard(title,buildBody){
  closeBtn.onclick=(ev)=>{
   ev.preventDefault();
   ev.stopPropagation();
-  tutupStackDenganCooldown();
+  tutupLayerSatu(key);
  };
 
  const body=document.createElement("div");
  body.className="ad-body";
  body.addEventListener("click",()=>{
-  setTimeout(tutupStackDenganCooldown,250);
+  setTimeout(()=>tutupLayerSatu(key),250);
  },{capture:true,passive:true});
 
+ el.addEventListener("pointerdown",()=>{
+  topZ+=1;
+  el.style.zIndex=String(topZ);
+ },{passive:true});
+
  buildBody(body);
- card.append(closeBtn,body);
- return card;
+ el.append(closeBtn,body);
+ document.body.appendChild(el);
+ st.el=el;
+ return el;
 }
 
-function renderBannerIframeCard(cacheBust){
- return buatCard("Banner 320x50",(body)=>{
-  const iframe=document.createElement("iframe");
-  iframe.loading="eager";
-  iframe.referrerPolicy="no-referrer-when-downgrade";
-  const html=`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style></head><body><script>atOptions={'key':'${BANNER_KEY}','format':'iframe','height':50,'width':320,'params':{}};<\/script><script data-cfasync="false" src="${BANNER_SRC}?v=${cacheBust}"><\/script></body></html>`;
-  iframe.srcdoc=html;
-  body.appendChild(iframe);
- });
+function tutupLayerSatu(key){
+ const st=layerState[key];
+ if(!st)return;
+ st.cooldownUntil=Date.now()+LAYER_COOLDOWN_MS;
+ if(st.el)st.el.hidden=true;
+ clearTimeout(st.timer);
+ st.timer=setTimeout(()=>{
+  if(document.visibilityState==="visible")renderLayer(key);
+ },LAYER_COOLDOWN_MS);
 }
 
-function renderNativeCard(cacheBust){
- return buatCard("Native Banner",(body)=>{
-  const c=document.createElement("div");
-  c.id=NATIVE_ID;
+function bangunLayer(key,stamp){
+ if(key==="banner"){
+  return pastikanLayer("banner","Banner 320x50",(body)=>{
+   body.innerHTML="";
+   const iframe=document.createElement("iframe");
+   iframe.loading="eager";
+   iframe.referrerPolicy="no-referrer-when-downgrade";
+   iframe.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style></head><body><script>atOptions={'key':'${BANNER_KEY}','format':'iframe','height':50,'width':320,'params':{}};<\/script><script data-cfasync="false" src="${BANNER_SRC}?v=${stamp}"><\/script></body></html>`;
+   body.appendChild(iframe);
+  });
+ }
+ if(key==="native"){
+  return pastikanLayer("native","Native Banner",(body)=>{
+   body.innerHTML="";
+   const c=document.createElement("div");
+   c.id=NATIVE_ID;
+   const s=document.createElement("script");
+   s.async=true;
+   s.setAttribute("data-cfasync","false");
+   s.src=NATIVE_SRC;
+   body.append(c,s);
+  });
+ }
+ return pastikanLayer("social","Social Bar",(body)=>{
+  body.innerHTML="";
   const s=document.createElement("script");
-  s.async=true;
   s.setAttribute("data-cfasync","false");
-  s.src=NATIVE_SRC+"?v="+cacheBust;
-  body.append(c,s);
+  s.src=SOCIAL_SRC;
+  body.appendChild(s);
  });
 }
 
-function renderSocialCard(cacheBust){
- return buatCard("Social Bar",(body)=>{
-  const holder=document.createElement("div");
-  holder.textContent="Sponsor";
-  holder.style.cssText="color:#aaa7b2;font-size:12px";
-  const s=document.createElement("script");
-  s.setAttribute("data-cfasync","false");
-  s.src=SOCIAL_SRC+"?v="+cacheBust;
-  body.append(holder,s);
- });
-}
-
-function renderStackIklan(){
- if(Date.now()<stackCooldownUntil){
-  if(stackEl)stackEl.hidden=true;
-  jadwalMunculStack();
+function renderLayer(key){
+ const st=layerState[key];
+ if(!st)return;
+ if(Date.now()<st.cooldownUntil){
+  if(st.el)st.el.hidden=true;
+  clearTimeout(st.timer);
+  st.timer=setTimeout(()=>{
+   if(document.visibilityState==="visible")renderLayer(key);
+  },Math.max(200,st.cooldownUntil-Date.now()));
   return;
  }
- pastikanStack();
- bersihkanBannerStack();
- const stamp=Date.now();
- stackEl.append(
-  renderBannerIframeCard(stamp+"_a"),
-  renderNativeCard(stamp+"_b"),
-  renderSocialCard(stamp+"_c")
- );
- stackEl.hidden=false;
+
+ const stamp=Date.now()+"_"+key;
+ const el=bangunLayer(key,stamp);
+ topZ+=1;
+ el.style.zIndex=String(topZ);
+ el.hidden=false;
 }
 
-function pasangPopunderSlot(slotId){
- const old=document.getElementById("pop_slot_"+slotId);
- if(old)old.remove();
+let popStep=0;
+let popCount=0;
+let popCooldownUntil=0;
+let popTimer=null;
+
+function pasangPopunderSekali(slot){
+ const prev=document.getElementById("popunder_unit_"+slot);
+ if(prev)prev.remove();
  const s=document.createElement("script");
- s.id="pop_slot_"+slotId;
+ s.id="popunder_unit_"+slot;
  s.setAttribute("data-cfasync","false");
  s.src=POPUNDER_SRC;
  document.body.appendChild(s);
 }
 
-function siklusPopunder(){
+function jalankanSiklusPopunder(){
  clearTimeout(popTimer);
- if(Date.now()<popCooldownUntil){
-  popTimer=setTimeout(siklusPopunder,Math.max(100,popCooldownUntil-Date.now()));
+ const now=Date.now();
+ if(now<popCooldownUntil){
+  popTimer=setTimeout(jalankanSiklusPopunder,popCooldownUntil-now);
   return;
  }
- popStep=(popStep===1)?2:1;
- pasangPopunderSlot(popStep);
- popClicksInCycle++;
- if(popClicksInCycle>=2){
-  popClicksInCycle=0;
+ popStep=popStep===1?2:1;
+ pasangPopunderSekali(popStep);
+ popCount+=1;
+
+ if(popCount>=2){
+  popCount=0;
   popCooldownUntil=Date.now()+POP_COOLDOWN_MS;
-  popTimer=setTimeout(siklusPopunder,POP_COOLDOWN_MS);
+  popTimer=setTimeout(jalankanSiklusPopunder,POP_COOLDOWN_MS);
  }else{
-  popTimer=setTimeout(siklusPopunder,400);
+  popTimer=setTimeout(jalankanSiklusPopunder,400);
  }
 }
 
@@ -594,11 +595,13 @@ if(LIHAT){
   document.getElementById("gambar").src=file;
   playerSetup(sessionStorage.getItem("video"),file);
 
-  renderStackIklan();
-  siklusPopunder();
+  renderLayer("banner");
+  renderLayer("native");
+  renderLayer("social");
+  jalankanSiklusPopunder();
 
-  window.addEventListener("blur",()=>{
-   if(Date.now()>=popCooldownUntil)siklusPopunder();
+  document.addEventListener("click",()=>{
+   if(Date.now()>=popCooldownUntil)jalankanSiklusPopunder();
   },{passive:true});
  }
 }
