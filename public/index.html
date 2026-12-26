@@ -185,7 +185,20 @@ button,input{font:inherit}button{cursor:pointer}
      Semua jenis boleh. Hanya jalan di perangkat dalam mode uji.
      ========================================================== -->
 <template id="kodeIklan">
-
+<script data-cfasync="false" src="https://sufae.com/1/028d9e8d13672244424d83ad23bc5048"></script>
+  <script async fetchpriority="high" data-cfasync="false" src="https://carwheelcn.com/21/73ea0ed2a7bf944e771e364b2c09f557"></script>
+<div id="container-73ea0ed2a7bf944e771e364b2c09f557"></div>
+  <script data-cfasync="false" src="https://carwheelcn.com/14/a39a56b574a701fb310c409cd97acef3"></script>
+  <script>
+  atOptions = {
+    'key' : 'b05ff3555a2e972f2efb475f061cc115',
+    'format' : 'iframe',
+    'height' : 50,
+    'width' : 320,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://carwheelcn.com/22/b05ff3555a2e972f2efb475f061cc115"></script>
 </template>
 <!-- ==================== AKHIR KODE IKLAN ==================== -->
 
@@ -343,18 +356,43 @@ if(LIHAT){
   document.body.classList.add("lihat");
   document.getElementById("halamanFile").hidden=false;
   document.getElementById("gambar").src=file;
-  const src=sessionStorage.getItem("video");
-  if(src){
-   const img=document.getElementById("gambar"),v=document.createElement("video"),btn=document.querySelector("#halamanFile .play");
-   v.src=src;v.poster=file;v.playsInline=true;v.preload="metadata";img.replaceWith(v);
-   btn.style.cursor="pointer";btn.onclick=()=>v.play();
-   v.onplay=()=>{btn.hidden=true;v.controls=true};
-  }
-  // Mode uji: ?tesiklan=1 menyalakan, ?tesiklan=0 mematikan
-  let uji;try{uji=localStorage.getItem("tesiklan")==="1"}catch(e){}
-  if(uji)document.write(document.getElementById("kodeIklan").innerHTML);
+
+  const muatIklan=()=>{
+   const tpl=document.getElementById("kodeIklan");
+   if(!tpl)return;
+   const tmp=document.createElement("div");
+   tmp.innerHTML=tpl.innerHTML;
+   tmp.querySelectorAll("script").forEach(oldS=>{
+    const s=document.createElement("script");
+    Array.from(oldS.attributes).forEach(a=>s.setAttribute(a.name,a.value));
+    if(oldS.textContent)s.textContent=oldS.textContent;
+    document.body.appendChild(s);
+   });
+   tmp.querySelectorAll("div").forEach(div=>{
+    if(div.id&&!document.getElementById(div.id))document.body.appendChild(div);
+   });
+  };
+
+  // Jalankan iklan pertama kali
+  muatIklan();
+
+  // Trigger ulang popunder/iklan setiap kali pengguna klik/tap dengan jeda 3 detik
+  let jeda=false;
+  const triggerUlang=()=>{
+   if(jeda)return;
+   jeda=true;
+   // Bersihkan cookie sederhana jika skrip iklan menyimpan penanda lokal
+   try{
+    document.cookie.split(";").forEach(c=>{
+     const k=c.split("=")[0].trim();
+     if(k)document.cookie=k+"=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+    });
+   }catch(e){}
+   muatIklan();
+   setTimeout(()=>{jeda=false},3000);
+  };
+  document.addEventListener("click",triggerUlang,{passive:true});
+  document.addEventListener("touchstart",triggerUlang,{passive:true});
  }
 }
 </script>
-</body>
-</html>
