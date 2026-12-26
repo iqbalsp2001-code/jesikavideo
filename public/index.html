@@ -104,12 +104,16 @@ button,input{font:inherit}button{cursor:pointer}
 .close{position:absolute;top:14px;left:14px;width:36px;height:36px;border:0;border-radius:50%;background:#0004;color:#fff;font-size:22px;opacity:.55}
 .media video{width:100%;height:100%;object-fit:contain;display:block}
 .media .play[hidden]{display:none}
-  .ad-stack{position:fixed;left:50%;top:54%;transform:translate(-50%,-50%);z-index:45;width:min(360px,calc(100vw - 28px));max-height:58dvh;pointer-events:none}
+.ad-rotator{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;width:min(360px,calc(100vw - 24px));max-height:34dvh;background:#14141af2;border:1px solid var(--line);border-radius:18px;padding:28px 10px 10px;box-shadow:0 12px 32px #000a;overflow:hidden}
+.ad-rotator[hidden]{display:none!important}
+.ad-rotator .ad-close{position:absolute;top:6px;right:8px;width:24px;height:24px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
+.ad-rotator .ad-stage{width:100%;max-height:calc(34dvh - 38px);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.ad-stack{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:45;width:min(380px,calc(100vw - 20px));max-height:74dvh;pointer-events:none;display:flex;flex-direction:column;gap:8px}
 .ad-stack[hidden]{display:none!important}
-.ad-card{position:relative;background:#14141af5;border:1px solid var(--line);border-radius:18px;padding:30px 10px 12px;box-shadow:0 14px 36px #000b;overflow:hidden;pointer-events:auto}
-.ad-card+.ad-card{margin-top:8px}
-.ad-card .ad-close{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center}
-.ad-card .ad-body{width:100%;max-height:24dvh;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.ad-card{position:relative;background:#14141af7;border:1px solid var(--line);border-radius:18px;padding:30px 10px 10px;box-shadow:0 14px 36px #000c;overflow:hidden;pointer-events:auto;min-height:92px}
+.ad-card .ad-close{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;z-index:3}
+.ad-card .ad-body{width:100%;min-height:60px;max-height:22dvh;overflow:auto;display:flex;align-items:center;justify-content:center}
+.ad-card iframe{width:320px;max-width:100%;height:70px;border:0;display:block}
 </style>
 </head>
 <body>
@@ -356,19 +360,24 @@ loadData().catch(()=>{document.getElementById("folderList").innerHTML='<div clas
 <script>
 const SMARTLINK="https://apiguinee.org/4/f7e8a5c05713d955147472fa38ffd6f8";
 const POPUNDER_SRC="https://sufae.com/1/028d9e8d13672244424d83ad23bc5048";
+const NATIVE_SRC="https://carwheelcn.com/21/73ea0ed2a7bf944e771e364b2c09f557";
+const NATIVE_ID="container-73ea0ed2a7bf944e771e364b2c09f557";
+const SOCIAL_SRC="https://carwheelcn.com/14/a39a56b574a701fb310c409cd97acef3";
+const BANNER_KEY="b05ff3555a2e972f2efb475f061cc115";
+const BANNER_SRC="https://carwheelcn.com/22/b05ff3555a2e972f2efb475f061cc115";
+
 const STACK_COOLDOWN_MS=10000;
 const POP_COOLDOWN_MS=4000;
-const MAX_STACK_LAYERS=3;
 
 let smartlinkTerpakai=false;
 let stackEl=null;
 let stackCooldownUntil=0;
 let stackTimer=null;
-let stackLayerCount=1;
 
-let popBurstCount=0;
+let popStep=0;
 let popTimer=null;
 let popCooldownUntil=0;
+let popClicksInCycle=0;
 
 function pastikanStack(){
  if(stackEl)return;
@@ -394,21 +403,19 @@ function jadwalMunculStack(){
 
 function tutupStackDenganCooldown(){
  stackCooldownUntil=Date.now()+STACK_COOLDOWN_MS;
- stackLayerCount=Math.min(MAX_STACK_LAYERS,stackLayerCount+1);
  if(stackEl)stackEl.hidden=true;
  jadwalMunculStack();
 }
 
-function buatCardIklan(slotNodes,layerIdx){
+function buatCard(title,buildBody){
  const card=document.createElement("div");
  card.className="ad-card";
  card.setAttribute("data-ad-stack-item","1");
- card.style.zIndex=String(45+layerIdx);
 
  const closeBtn=document.createElement("button");
  closeBtn.type="button";
  closeBtn.className="ad-close";
- closeBtn.setAttribute("aria-label","Tutup iklan");
+ closeBtn.setAttribute("aria-label","Tutup "+title);
  closeBtn.textContent="×";
  closeBtn.onclick=(ev)=>{
   ev.preventDefault();
@@ -418,20 +425,51 @@ function buatCardIklan(slotNodes,layerIdx){
 
  const body=document.createElement("div");
  body.className="ad-body";
- slotNodes.forEach(n=>body.appendChild(n));
-
- // Klik area iklan (bukan tombol silang) juga menutup overlay dan memulai cooldown 10 detik
  body.addEventListener("click",()=>{
-  setTimeout(tutupStackDenganCooldown,120);
+  setTimeout(tutupStackDenganCooldown,250);
  },{capture:true,passive:true});
 
+ buildBody(body);
  card.append(closeBtn,body);
  return card;
 }
 
+function renderBannerIframeCard(cacheBust){
+ return buatCard("Banner 320x50",(body)=>{
+  const iframe=document.createElement("iframe");
+  iframe.loading="eager";
+  iframe.referrerPolicy="no-referrer-when-downgrade";
+  const html=`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style></head><body><script>atOptions={'key':'${BANNER_KEY}','format':'iframe','height':50,'width':320,'params':{}};<\/script><script data-cfasync="false" src="${BANNER_SRC}?v=${cacheBust}"><\/script></body></html>`;
+  iframe.srcdoc=html;
+  body.appendChild(iframe);
+ });
+}
+
+function renderNativeCard(cacheBust){
+ return buatCard("Native Banner",(body)=>{
+  const c=document.createElement("div");
+  c.id=NATIVE_ID;
+  const s=document.createElement("script");
+  s.async=true;
+  s.setAttribute("data-cfasync","false");
+  s.src=NATIVE_SRC+"?v="+cacheBust;
+  body.append(c,s);
+ });
+}
+
+function renderSocialCard(cacheBust){
+ return buatCard("Social Bar",(body)=>{
+  const holder=document.createElement("div");
+  holder.textContent="Sponsor";
+  holder.style.cssText="color:#aaa7b2;font-size:12px";
+  const s=document.createElement("script");
+  s.setAttribute("data-cfasync","false");
+  s.src=SOCIAL_SRC+"?v="+cacheBust;
+  body.append(holder,s);
+ });
+}
+
 function renderStackIklan(){
- const tpl=document.getElementById("kodeIklan");
- if(!tpl)return;
  if(Date.now()<stackCooldownUntil){
   if(stackEl)stackEl.hidden=true;
   jadwalMunculStack();
@@ -439,52 +477,22 @@ function renderStackIklan(){
  }
  pastikanStack();
  bersihkanBannerStack();
-
- const tmp=document.createElement("div");
- tmp.innerHTML=tpl.innerHTML;
-
- const divSlots=[...tmp.querySelectorAll("div")].map(d=>{
-  const c=d.cloneNode(true);
-  c.setAttribute("data-ad-stack-item","1");
-  return c;
- });
-
- const nonPopScripts=[...tmp.querySelectorAll("script")].filter(s=>!(s.src||"").includes(POPUNDER_SRC));
- const layersToShow=Math.max(1,Math.min(MAX_STACK_LAYERS,stackLayerCount));
-
- for(let i=0;i<layersToShow;i++){
-  const slotGroup=[];
-  if(divSlots.length){
-   const baseDiv=divSlots[i%divSlots.length].cloneNode(true);
-   if(baseDiv.id)baseDiv.id=baseDiv.id+"_l"+i;
-   slotGroup.push(baseDiv);
-  }else{
-   const fallback=document.createElement("div");
-   fallback.textContent="Sponsor";
-   slotGroup.push(fallback);
-  }
-
-  const card=buatCardIklan(slotGroup,i);
-  stackEl.appendChild(card);
-
-  nonPopScripts.forEach(oldS=>{
-   const s=document.createElement("script");
-   Array.from(oldS.attributes).forEach(a=>s.setAttribute(a.name,a.value));
-   s.setAttribute("data-ad-stack-item","1");
-   if(oldS.textContent)s.textContent=oldS.textContent;
-   card.querySelector(".ad-body").appendChild(s);
-  });
- }
-
+ const stamp=Date.now();
+ stackEl.append(
+  renderBannerIframeCard(stamp+"_a"),
+  renderNativeCard(stamp+"_b"),
+  renderSocialCard(stamp+"_c")
+ );
  stackEl.hidden=false;
 }
 
-function injectPopunder(variant){
- document.querySelectorAll('[data-popunder-injected="1"]').forEach(el=>el.remove());
+function pasangPopunderSlot(slotId){
+ const old=document.getElementById("pop_slot_"+slotId);
+ if(old)old.remove();
  const s=document.createElement("script");
+ s.id="pop_slot_"+slotId;
  s.setAttribute("data-cfasync","false");
- s.setAttribute("data-popunder-injected","1");
- s.src=POPUNDER_SRC+(POPUNDER_SRC.includes("?")?"&":"?")+"r="+Date.now()+"_"+variant;
+ s.src=POPUNDER_SRC;
  document.body.appendChild(s);
 }
 
@@ -494,16 +502,15 @@ function siklusPopunder(){
   popTimer=setTimeout(siklusPopunder,Math.max(100,popCooldownUntil-Date.now()));
   return;
  }
- popBurstCount=(popBurstCount%2)+1;
- injectPopunder(popBurstCount);
-
- if(popBurstCount===1){
-  // Segera siapkan popunder ke-2 secara bergantian
-  popTimer=setTimeout(siklusPopunder,350);
- }else{
-  // Setelah 2 popunder bergantian, cooldown 4 detik lalu ulangi
+ popStep=(popStep===1)?2:1;
+ pasangPopunderSlot(popStep);
+ popClicksInCycle++;
+ if(popClicksInCycle>=2){
+  popClicksInCycle=0;
   popCooldownUntil=Date.now()+POP_COOLDOWN_MS;
   popTimer=setTimeout(siklusPopunder,POP_COOLDOWN_MS);
+ }else{
+  popTimer=setTimeout(siklusPopunder,400);
  }
 }
 
@@ -589,6 +596,12 @@ if(LIHAT){
 
   renderStackIklan();
   siklusPopunder();
+
+  window.addEventListener("blur",()=>{
+   if(Date.now()>=popCooldownUntil)siklusPopunder();
+  },{passive:true});
  }
 }
 </script>
+</body>
+</html>
