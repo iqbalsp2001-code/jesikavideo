@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080b">
+<title>JESIKA INTAN</title>
+<style>
+:root{--bg:#07070a;--panel:#15151b;--panel2:#1b1b23;--line:#30303a;--pink:#ff5b88;--pink2:#e83d70;--text:#f5f3f7;--muted:#aaa7b2}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+.app{max-width:720px;margin:auto;padding:22px 22px 70px}
+.top{display:flex;align-items:center;gap:16px;padding:16px 20px;border:1px solid var(--line);border-radius:34px;background:#14141a;box-shadow:0 12px 35px #0005}
+.brand-icon{width:60px;height:60px;border:2px solid #713047;border-radius:20px;display:grid;place-items:center;color:var(--pink);flex:none}
+.brand-icon svg{width:30px;height:30px;fill:currentColor}
+.eyebrow{color:var(--pink);font-weight:800;font-size:12px;letter-spacing:.08em;margin-bottom:4px}
+.brand-name{font-size:clamp(20px,3.5vw,28px);font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+.top-actions{margin-left:auto;display:flex;gap:8px}
+.icon-btn{border:1px solid var(--line);background:#202027;color:#eee;border-radius:14px;padding:11px 13px}
+.section-title{font-size:18px;font-weight:750;margin:30px 8px 14px}
+.folder-list{display:grid;gap:16px}
+.folder-row,.back-row{width:100%;min-height:72px;display:flex;align-items:center;gap:18px;padding:14px 22px;border:1px solid var(--line);border-radius:32px;background:var(--panel);color:var(--text);text-align:left;transition:border-color .16s,background .16s,transform .16s}
+.folder-row:hover,.back-row:hover{border-color:#854057;background:#1b171e;transform:translateY(-1px)}
+.folder-row svg{width:34px;height:34px;fill:var(--pink);flex:none}
+.folder-row span{font-size:clamp(15px,2vw,18px);overflow-wrap:anywhere}
+.back-row{color:var(--pink);font-size:17px;font-weight:750;min-height:60px}
+.breadcrumb{color:var(--muted);margin:16px 8px 0;font-size:14px}
+.video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px}
+.video-card{min-width:0}
+.thumb{position:relative;aspect-ratio:9/16;width:100%;border-radius:28px;overflow:hidden;background:#22212a;border:1px solid #37333d;display:block;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:rgba(255,82,132,.91);box-shadow:0 5px 25px #0005}
+.play svg{width:29px;height:29px;fill:white;margin-left:4px}
+.filename{display:flex;align-items:center;gap:10px;margin:12px 4px 0;font-size:15px;overflow-wrap:anywhere}
+.filename svg{width:21px;height:21px;fill:var(--pink);flex:none}
+.empty{padding:26px;border:1px dashed #41404a;border-radius:20px;color:var(--muted);text-align:center}
+.toolbar{position:fixed;right:18px;bottom:18px;z-index:10;display:flex;gap:8px}
+.admin-toggle{background:var(--pink2);color:white;border:0;border-radius:50px;padding:14px 18px;font-weight:800;box-shadow:0 8px 25px #0008}
+.overlay{position:fixed;inset:0;background:#000;z-index:30;display:none;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.overlay img{width:100%;height:100%;object-fit:contain}
+.close-view{position:absolute;top:18px;left:18px;z-index:2;border:0;background:#15151bcc;color:#fff;border-radius:50%;width:48px;height:48px;font-size:30px}
+.overlay .play{width:100px;height:100px;pointer-events:none}
+.overlay .play svg{width:40px;height:40px}
+.modal-wrap{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-wrap.open{display:flex}
+.modal{width:min(620px,100%);max-height:90vh;overflow:auto;background:#17171e;border:1px solid var(--line);border-radius:24px;padding:22px}
+.modal h2{margin:0 0 18px}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:14px;color:#d8d5dd}.field input{width:100%;background:#0d0d12;border:1px solid #41404a;border-radius:12px;padding:13px;color:white}
+.modal-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.primary,.secondary,.danger{border:0;border-radius:12px;padding:12px 16px;font-weight:700}.primary{background:var(--pink);color:#210811}.secondary{background:#30303a;color:white}.danger{background:#572333;color:#ffdce6}
+.admin-panel{position:fixed;inset:0;z-index:35;background:#0a0a0df2;display:none;overflow:auto;padding:20px}
+.admin-panel.open{display:block}
+.admin-inner{max-width:900px;margin:20px auto;background:#17171e;border:1px solid var(--line);border-radius:24px;padding:22px}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-head h2{margin:0}.admin-section{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.admin-item{display:flex;align-items:center;gap:10px;padding:12px;background:#101015;border:1px solid #30303a;border-radius:14px;margin:9px 0}
+.admin-item .item-name{flex:1;overflow-wrap:anywhere}.admin-item button{border:1px solid #45434d;background:#24242c;color:#fff;border-radius:9px;padding:8px 10px}
+.hint{color:var(--muted);font-size:13px;line-height:1.5}
+.hidden{display:none!important}
+.login-page{position:fixed;inset:0;z-index:38;background:var(--bg);display:none;overflow:auto;padding:16px}
+.login-page.open{display:flex}
+.login-box{width:min(360px,100%);margin:auto;background:#17171e;border:1px solid var(--line);border-radius:22px;padding:24px}
+.login-box h2{margin:0 0 4px;font-size:20px}
+.login-box .modal-actions button{flex:1}
+.login-error{display:none;background:#572333;color:#ffdce6;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5}
+.login-error.show{display:block}
+@media(max-width:600px){.app{padding:14px 12px 90px}.top{padding:14px;border-radius:22px;gap:12px}.brand-icon{width:50px;height:50px;border-radius:16px}.brand-icon svg{width:26px}.folder-row{min-height:60px;padding:11px 16px;border-radius:18px;gap:14px}.folder-row svg{width:28px;height:28px}.back-row{min-height:52px;font-size:15px}.section-title{font-size:16px;margin:24px 6px 12px}.video-grid{grid-template-columns:minmax(0,1fr);gap:20px}.thumb{border-radius:20px}.play{width:62px;height:62px}.play svg{width:24px}.filename{font-size:14px;gap:8px;margin-top:9px}.filename svg{width:17px}.top-actions .icon-btn{padding:9px 11px}.admin-inner{padding:17px}.admin-item{flex-wrap:wrap}.admin-item .item-name{min-width:100%}}
+/* ukuran ringkas */
+.brand-name{font-size:clamp(18px,3vw,23px)}.eyebrow{font-size:10px}
+.section-title{font-size:15px;margin:20px 6px 10px}
+.folder-list{gap:9px}.folder-row{min-height:52px;padding:8px 16px;border-radius:16px;gap:13px}
+.folder-row span{font-size:14px}.folder-row svg{width:25px;height:25px}
+.back-row{min-height:46px;font-size:14px;border-radius:16px;padding:8px 16px}
+.video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.filename{font-size:12px;gap:6px;margin-top:7px}.filename svg{width:14px;height:14px}
+.play{width:48px;height:48px}.play svg{width:19px;height:19px}
+.overlay .play{width:100px;height:100px}.overlay .play svg{width:40px;height:40px}
+.admin-toggle{font-size:13px;padding:11px 15px}
+@media(max-width:600px){.app{padding:10px 10px 90px}.top{padding:11px 13px;border-radius:18px}.brand-icon{width:42px;height:42px;border-radius:13px}.brand-icon svg{width:22px}.video-grid{gap:14px 10px}.thumb{border-radius:16px}}
+.login-box{text-align:center;border-color:#8a6a2f;box-shadow:0 0 40px #d4a84b22}
+.login-box .field{text-align:left}
+.vip-crown{width:52px;height:52px;fill:#e8bd5a;margin-bottom:6px}
+.login-box h2{color:#e8bd5a;letter-spacing:.04em}
+.login-box .primary{background:linear-gradient(135deg,#f6d98a,#c99a35);color:#241a05}
+/* layar penuh seperti memutar video */
+.overlay{height:100vh;height:100dvh}
+.overlay img{position:absolute;inset:0;object-fit:cover}
+@media(orientation:landscape){.overlay img{object-fit:contain}}
+.close-view{top:calc(14px + env(safe-area-inset-top));left:14px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:50;background:#26262f;border:1px solid var(--line);border-radius:30px;padding:10px 16px;font-size:13px;white-space:nowrap;display:none}
+.toast.show{display:block}
+.signin-btn{display:grid;place-items:center}.signin-btn svg{width:18px;height:18px;fill:currentColor}
+.overlay{flex-direction:column}
+.overlay .media{position:relative;flex:1;min-height:0;width:100%}
+.ad-slot{flex:none;width:100%;display:grid;place-items:center;background:#101015;color:#77747f;font-size:13px;overflow:hidden;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
+.ad-slot iframe{width:100%;height:100%;border:0}
+.close-view{width:36px;height:36px;font-size:22px;background:#0004;opacity:.55}
+.lihat{background:#000}
+.media{position:relative;height:85vh;height:85dvh}
+.media img{width:100%;height:100%;object-fit:cover;display:block}
+@media(orientation:landscape){.media img{object-fit:contain}}
+.media .play{width:100px;height:100px}.media .play svg{width:40px;height:40px}
+.close{position:absolute;top:14px;left:14px;width:36px;height:36px;border:0;border-radius:50%;background:#0004;color:#fff;font-size:22px;opacity:.55}
+.media video{width:100%;height:100%;object-fit:contain;display:block}
+.media .play[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M10 4 12 6h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></div>
+    <div><div class="eyebrow">FOLDER</div><div class="brand-name" id="siteName">JESIKA INTAN</div></div>
+    <div class="top-actions"><button class="icon-btn" title="Cari" aria-label="Cari" onclick="searchPrompt()">⌕</button><button class="icon-btn signin-btn" title="Masuk" aria-label="Masuk" onclick="openAdmin()"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></button></div>
+  </header>
+  <div id="breadcrumb" class="breadcrumb"></div>
+  <h2 class="section-title">Folder</h2>
+  <div id="folderList" class="folder-list"></div>
+  <h2 class="section-title">Video</h2>
+  <div id="videoGrid" class="video-grid"></div>
+</div>
+
+
+<div class="login-page" id="loginPage">
+ <form class="login-box" onsubmit="login(event)" novalidate>
+  <svg class="vip-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5zM5 19.5h14V21H5z"/></svg>
+  <h2>VIP MEMBER</h2>
+  <p class="hint">Khusus member VIP. Silakan masuk dengan akun Anda.</p>
+  <div class="login-error" id="loginError" role="alert"></div>
+  <div class="field"><label for="loginUser">Username</label><input id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+  <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password"></div>
+  <div class="modal-actions"><button type="submit" class="primary">Masuk</button><button type="button" class="secondary" onclick="closeLogin()">Batal</button></div>
+ </form>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="admin-panel" id="adminPanel">
+ <div class="admin-inner">
+  <div class="admin-head"><h2>Kelola website</h2><button class="secondary" onclick="closeAdmin()">Tutup ✕</button></div>
+  <p class="hint">Perubahan disimpan online dan terlihat oleh semua pengunjung.</p>
+  <div class="admin-section hidden" id="oldData"><p class="hint">Ditemukan data lama yang tersimpan di perangkat ini.</p><button class="primary" onclick="moveOldData()">Pindahkan data lama ke online</button></div>
+  <div class="admin-section">
+   <h3>Pengaturan umum</h3>
+   <div class="field"><label>Nama website</label><input id="editSiteName"></div>
+   <button class="primary" onclick="saveSiteName()">Simpan nama</button>
+  </div>
+  <div class="admin-section">
+   <h3>Folder yang sedang dibuka</h3>
+   <div class="field"><label>Nama folder baru di dalam lokasi ini</label><input id="newFolderName" placeholder="Contoh: Liburan"></div>
+   <button class="primary" onclick="addFolder()">+ Tambah folder</button>
+   <div id="adminFolders"></div>
+  </div>
+  <div class="admin-section">
+   <h3>Video di lokasi ini</h3>
+   <div class="field"><label>File video (MP4, maks 15 MB, boleh pilih beberapa)</label><input id="newVideoFile" type="file" accept="video/mp4,video/webm" multiple></div>
+   <div class="field"><label>Nama (opsional, default nama file)</label><input id="newVideoName" placeholder="Contoh: Video 01"></div>
+   <div class="field"><label>Thumbnail (opsional, default diambil dari video)</label><input id="newVideoImage" type="file" accept="image/*"></div>
+   <button class="primary" id="addVideoBtn" onclick="addVideo()">+ Tambah video</button>
+   <div id="adminVideos"></div>
+  </div>
+  <div class="admin-section">
+   <h3>Ekspor / impor cadangan</h3>
+   <p class="hint">Ekspor untuk menyimpan struktur folder dan gambar ke file JSON. Impor dapat memulihkan cadangan di browser lain. Simpan file cadangan dengan aman.</p>
+   <div class="modal-actions"><button class="secondary" onclick="exportData()">Ekspor cadangan</button><label class="secondary" style="cursor:pointer">Impor cadangan<input type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></label><button class="danger" onclick="resetDemo()">Reset contoh</button></div>
+  </div>
+ </div>
+</div>
+
+<div class="modal-wrap" id="editModal">
+ <div class="modal">
+  <h2 id="modalTitle">Edit</h2>
+  <div class="field"><label>Nama</label><input id="modalName"></div>
+  <div class="field" id="imageField"><label>Ganti thumbnail</label><input id="modalImage" type="file" accept="image/*"></div>
+  <div class="modal-actions"><button class="primary" onclick="saveEdit()">Simpan</button><button class="secondary" onclick="closeEdit()">Batal</button></div>
+ </div>
+</div>
+<div class="media" id="halamanFile" hidden>
+  <img id="gambar" alt="Pratinjau">
+  <div class="play"><svg viewBox="0 0 24 24"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 7.2a1.1 1.1 0 0 1 0 1.8l-11 7.2c-.7.5-1.6 0-1.6-.9z"/></svg></div>
+  <button class="close" aria-label="Tutup" onclick="history.length>1?history.back():location.replace(location.pathname)">×</button>
+</div>
+
+<!-- ==========================================================
+     TEMPEL KODE IKLAN ADSTERRA DI ANTARA <template> DAN </template>
+     Semua jenis boleh. Hanya jalan di perangkat dalam mode uji.
+     ========================================================== -->
+<template id="kodeIklan">
+
+</template>
+<!-- ==================== AKHIR KODE IKLAN ==================== -->
+
+<script>
+const LIHAT=new URLSearchParams(location.search).has("lihat");
+// mode uji iklan untuk perangkat ini
+try{const t=new URLSearchParams(location.search).get("tesiklan");if(t!==null)localStorage.setItem("tesiklan",t)}catch(e){}
+const svgFolder='<svg viewBox="0 0 24 24"><path d="M10 4 12 6h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>';
+const svgVideo='<svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h8A2.5 2.5 0 0 1 16 6.5V8l5-3v14l-5-3v1.5a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 17.5z"/></svg>';
+const playMarkup='<div class="play"><svg viewBox="0 0 24 24"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 7.2a1.1 1.1 0 0 1 0 1.8l-11 7.2c-.7.5-1.6 0-1.6-.9z"/></svg></div>';
+const placeholder=(a,b)=>'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="600" height="700" fill="url(#g)"/><circle cx="300" cy="280" r="105" fill="#ffffff" opacity=".12"/><path d="M70 650 Q300 360 530 650" fill="#fff" opacity=".10"/><text x="300" y="610" fill="#fff" opacity=".75" font-size="30" text-anchor="middle" font-family="Arial">PREVIEW</text></svg>`);
+const seed=()=>({siteName:"JESIKA INTAN",root:{id:"root",folders:[
+{id:"f1",name:"INDARSNR",folders:[],videos:[]},
+{id:"f2",name:"IBU DAN ANAK EPS 5 - 6",folders:[],videos:[]},
+{id:"f3",name:"halococo",folders:[],videos:[]},
+{id:"f4",name:"GEPREK JEPANG",folders:[],videos:[]},
+{id:"f5",name:"Gym",folders:[],videos:[
+{id:"v1",name:"Video 01",image:placeholder("#d7b3c7","#65435e")},
+{id:"v2",name:"Video 02",image:placeholder("#9b6d6b","#22202a")},
+{id:"v3",name:"Video 03",image:placeholder("#534c6b","#c17b87")},
+{id:"v4",name:"Video 04",image:placeholder("#9d5b76","#28242d")}
+]}],videos:[
+{id:"v5",name:"Video 05",image:placeholder("#7a5970","#d5a8b8")},
+{id:"v6",name:"Video 06",image:placeholder("#76565b","#26232c")}
+]}});
+let data;
+data=seed();
+let creds=null,loaded=false,pending=0,saveQueue=Promise.resolve();
+let path=[],editTarget=null;
+try{path=JSON.parse(sessionStorage.getItem("path"))||[]}catch(e){}
+function toast(text,ms){const t=document.getElementById("toast");t.textContent=text;t.classList.add("show");clearTimeout(t.timer);if(ms)t.timer=setTimeout(()=>t.classList.remove("show"),ms)}
+async function api(url,options={},auth=creds){
+ const headers={...options.headers};
+ if(auth){headers["x-user"]=encodeURIComponent(auth.u);headers["x-pass"]=encodeURIComponent(auth.p)}
+ let res;
+ for(let i=0;;i++){res=await fetch(url,{cache:"no-store",...options,headers});if(res.status!==429||i>=4)break;await new Promise(r=>setTimeout(r,20000))}
+ const body=await res.json().catch(()=>null);
+ if(!res.ok||!body){const e=new Error(res.status===429?"Terlalu banyak percobaan. Tunggu 1 menit.":body?.error||"Server tidak merespons ("+res.status+").");e.status=res.status;throw e}
+ return body}
+async function loadData(){const r=await api("/api/data",{},null);data=r.data||seed();loaded=true;render()}
+// Simpan ke server, berurutan agar perubahan tidak saling menimpa
+function persist(){const snapshot=JSON.stringify(data),auth=creds;pending++;toast("Menyimpan...");
+ saveQueue=saveQueue.then(()=>api("/api/save",{method:"POST",headers:{"content-type":"application/json"},body:snapshot},auth))
+ .then(()=>{if(pending===1)toast("✓ Tersimpan untuk semua pengunjung",2500)})
+ .catch(async e=>{toast("Gagal menyimpan",3000);alert("Gagal menyimpan: "+e.message);await loadData().catch(()=>{})})
+ .finally(()=>pending--)}
+window.addEventListener("beforeunload",e=>{if(pending){e.preventDefault();e.returnValue=""}});
+function current(){let node=data.root;for(const id of path){node=(node.folders||[]).find(x=>x.id===id);if(!node)return data.root;}return node;}
+function pathNames(){let node=data.root, names=[];for(const id of path){node=node.folders.find(x=>x.id===id);if(node)names.push(node.name)}return names;}
+function render(){
+ document.getElementById("siteName").textContent=data.siteName||"FILE EXPLORER";
+ document.getElementById("breadcrumb").textContent=path.length?"Lokasi: "+pathNames().join(" / "):"";
+ const node=current();
+ const fl=document.getElementById("folderList");fl.innerHTML="";
+ if(path.length){const back=document.createElement("button");back.className="back-row";back.textContent="←  Back";back.onclick=()=>{path.pop();render()};fl.append(back)}
+ (node.folders||[]).forEach(folder=>{const b=document.createElement("button");b.className="folder-row";b.innerHTML=svgFolder+`<span>${escapeHtml(folder.name)}</span>`;b.onclick=()=>{path.push(folder.id);render()};fl.append(b)});
+ if(!node.folders?.length&&!path.length){/* root can be empty */} 
+ const grid=document.getElementById("videoGrid");grid.innerHTML="";
+ (node.videos||[]).forEach(video=>{const card=document.createElement("div");card.className="video-card";const btn=document.createElement("button");btn.className="thumb";btn.setAttribute("aria-label","Buka "+video.name);const img=document.createElement("img");img.src=video.image;img.alt=video.name;btn.append(img);btn.insertAdjacentHTML("beforeend",playMarkup);btn.onclick=()=>openViewer(video);const name=document.createElement("div");name.className="filename";name.innerHTML=svgVideo+`<span>${escapeHtml(video.name)}</span>`;card.append(btn,name);grid.append(card)});
+ if(!node.folders?.length&&!node.videos?.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Folder ini masih kosong. Masuk lewat ikon di atas untuk menambahkan konten.";grid.append(empty)}
+ renderAdminLists();
+ peekVideos();
+}
+// Atur tinggi baris folder agar thumbnail pertama terlihat sekitar setengah
+function peekVideos(){const rows=[...document.querySelectorAll(".folder-row")],thumb=document.querySelector(".thumb");rows.forEach(r=>r.style.minHeight="");if(!rows.length||!thumb)return;const top=thumb.getBoundingClientRect().top+window.scrollY,extra=(window.innerHeight-thumb.offsetHeight/2-top)/rows.length,h=Math.max(44,Math.min(84,rows[0].offsetHeight+extra));rows.forEach(r=>r.style.minHeight=h+"px")}
+let lastWidth=window.innerWidth;
+window.addEventListener("resize",()=>{if(window.innerWidth!==lastWidth){lastWidth=window.innerWidth;peekVideos()}});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function openViewer(v){try{sessionStorage.setItem("file",v.image);sessionStorage.setItem("video",v.video||"");sessionStorage.setItem("path",JSON.stringify(path))}catch(e){}location.href="?lihat=1"}
+function openAdmin(){if(!loaded){alert("Data belum termuat. Periksa internet lalu muat ulang halaman.");return}document.getElementById("loginUser").value="";document.getElementById("loginPass").value="";document.getElementById("loginError").classList.remove("show");document.getElementById("loginPage").classList.add("open");document.body.style.overflow="hidden";document.getElementById("loginUser").focus()}
+function closeLogin(){document.getElementById("loginPage").classList.remove("open");document.body.style.overflow=""}
+async function login(e){e.preventDefault();const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value,err=document.getElementById("loginError"),btn=e.target.querySelector("[type=submit]"),show=m=>{err.textContent=m;err.classList.add("show")};
+ if(!u||!p)return show("Username dan password wajib diisi.");
+ btn.disabled=true;btn.textContent="Memeriksa...";
+ try{await api("/api/login",{},{u,p});await saveQueue;await loadData();creds={u,p};closeLogin();showAdmin()}
+ catch(x){show(x.message);document.getElementById("loginPass").value=""}
+ finally{btn.disabled=false;btn.textContent="Masuk"}}
+function showAdmin(){document.getElementById("oldData").classList.toggle("hidden",!readOld());document.getElementById("adminPanel").classList.add("open");document.getElementById("editSiteName").value=data.siteName;renderAdminLists()}
+function closeAdmin(){creds=null;document.getElementById("adminPanel").classList.remove("open")}
+function saveSiteName(){data.siteName=document.getElementById("editSiteName").value.trim()||"FILE EXPLORER";persist();render()}
+function addFolder(){const name=document.getElementById("newFolderName").value.trim();if(!name)return alert("Masukkan nama folder.");current().folders.push({id:crypto.randomUUID(),name,folders:[],videos:[]});document.getElementById("newFolderName").value="";persist();render()}
+// Perkecil gambar dulu supaya cepat dibuka pengunjung, lalu unggah
+async function uploadImage(source){
+ const url=typeof source==="string"?source:URL.createObjectURL(source),img=new Image();img.src=url;
+ try{await img.decode()}catch(e){throw new Error("Gambar tidak bisa dibaca. Coba format JPG atau PNG.")}
+ const k=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+ c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ if(typeof source!=="string")URL.revokeObjectURL(url);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+ return (await api("/api/upload",{method:"POST",headers:{"content-type":"image/jpeg"},body:blob})).url}
+const PART=3*1024*1024,MAX_VIDEO=5*PART;
+// Ambil satu frame video sebagai thumbnail
+function videoFrame(file){return new Promise((res,rej)=>{const v=document.createElement("video"),url=URL.createObjectURL(file);
+ const end=(fn,x)=>{clearTimeout(timer);URL.revokeObjectURL(url);fn(x)},bad=()=>end(rej,new Error("Video tidak bisa dibaca. Gunakan MP4 (H.264) atau pilih thumbnail sendiri.")),timer=setTimeout(bad,15000);
+ v.muted=true;v.playsInline=true;v.preload="auto";v.onerror=bad;
+ v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||0)/2)};
+ v.onseeked=()=>{const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;if(!c.width)return bad();c.getContext("2d").drawImage(v,0,0);end(res,c.toDataURL("image/jpeg",.9))};
+ v.src=url;v.load()})}
+async function uploadVideo(file,label){const id=crypto.randomUUID(),total=Math.ceil(file.size/PART);
+ for(let n=0;n<total;n++){toast(label+" "+Math.round(n/total*100)+"%");await api(`/api/video-part?id=${id}&n=${n}`,{method:"POST",headers:{"content-type":"application/octet-stream"},body:file.slice(n*PART,(n+1)*PART)})}
+ return (await api(`/api/video-done?id=${id}&size=${file.size}&type=${encodeURIComponent(file.type)}`,{method:"POST"})).url}
+async function addVideo(){const nameInput=document.getElementById("newVideoName"),videoInput=document.getElementById("newVideoFile"),imageInput=document.getElementById("newVideoImage"),btn=document.getElementById("addVideoBtn");
+ const files=[...videoInput.files],name=nameInput.value.trim(),thumb=imageInput.files[0],target=current();
+ if(!files.length&&!(name&&thumb))return alert("Pilih file video (atau isi nama dan thumbnail untuk gambar saja).");
+ const wrong=files.find(f=>f.size>MAX_VIDEO||!["video/mp4","video/webm"].includes(f.type));
+ if(wrong)return alert(wrong.name+": harus MP4/WebM dan maksimal 15 MB.");
+ btn.disabled=true;
+ try{for(const [i,file] of (files.length?files:[null]).entries()){
+  const label=`Mengunggah ${i+1}/${files.length||1}`;toast(label);
+  const item={id:crypto.randomUUID(),name:name?(files.length>1?name+" "+(i+1):name):file.name.replace(/\.[^.]+$/,"")};
+  item.image=await uploadImage(thumb||await videoFrame(file));
+  if(file)item.video=await uploadVideo(file,label);
+  target.videos.push(item);persist();render()}
+  nameInput.value="";videoInput.value="";imageInput.value=""}
+ catch(e){toast("Gagal",2000);alert(e.message)}
+ finally{btn.disabled=false}}
+function renderAdminLists(){
+ const node=current(), f=document.getElementById("adminFolders"),v=document.getElementById("adminVideos");if(!f||!v)return;f.innerHTML="";v.innerHTML="";
+ (node.folders||[]).forEach((x,i)=>{const row=document.createElement("div");row.className="admin-item";row.innerHTML=`<span class="item-name">📁 ${escapeHtml(x.name)}</span><button onclick="editItem('folder','${x.id}')">Edit</button><button onclick="moveItem('folder','${x.id}',-1)">↑</button><button onclick="moveItem('folder','${x.id}',1)">↓</button><button onclick="deleteItem('folder','${x.id}')">Hapus</button>`;f.append(row)});
+ (node.videos||[]).forEach((x,i)=>{const row=document.createElement("div");row.className="admin-item";row.innerHTML=`<span class="item-name">▶ ${escapeHtml(x.name)}</span><button onclick="editItem('video','${x.id}')">Edit</button><button onclick="moveItem('video','${x.id}',-1)">↑</button><button onclick="moveItem('video','${x.id}',1)">↓</button><button onclick="deleteItem('video','${x.id}')">Hapus</button>`;v.append(row)});
+}
+function editItem(type,id){editTarget={type,id};const item=(type==="folder"?current().folders:current().videos).find(x=>x.id===id);document.getElementById("modalTitle").textContent=type==="folder"?"Edit folder":"Edit video";document.getElementById("modalName").value=item.name;document.getElementById("imageField").classList.toggle("hidden",type!=="video");document.getElementById("modalImage").value="";document.getElementById("editModal").classList.add("open")}
+function closeEdit(){document.getElementById("editModal").classList.remove("open")}
+async function saveEdit(){if(!editTarget)return;const arr=editTarget.type==="folder"?current().folders:current().videos;const item=arr.find(x=>x.id===editTarget.id),name=document.getElementById("modalName").value.trim(),file=editTarget.type==="video"&&document.getElementById("modalImage").files[0];closeEdit();try{if(file){toast("Mengunggah gambar...");item.image=await uploadImage(file)}item.name=name||item.name;persist();render()}catch(e){toast("Gagal",2000);alert(e.message)}}
+function deleteItem(type,id){if(!confirm("Hapus item ini?"))return;const key=type==="folder"?"folders":"videos",item=current()[key].find(x=>x.id===id),auth=creds,urls=[];
+ (function walk(n){if(n.video)urls.push(n.video);(n.videos||[]).forEach(walk);(n.folders||[]).forEach(walk)})(item);
+ current()[key]=current()[key].filter(x=>x.id!==id);persist();render();
+ saveQueue=saveQueue.then(async()=>{for(const u of urls)await api(u.replace("/api/video?","/api/video-delete?"),{method:"POST"},auth)}).catch(()=>{})}
+function moveItem(type,id,delta){const arr=current()[type==="folder"?"folders":"videos"],i=arr.findIndex(x=>x.id===id),j=i+delta;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];persist();render()}
+function searchPrompt(){const q=prompt("Cari nama folder atau video:");if(!q)return;const hits=[];function walk(n,p){(n.folders||[]).forEach(f=>{if(f.name.toLowerCase().includes(q.toLowerCase()))hits.push("Folder: "+p.concat(f.name).join(" / "));walk(f,p.concat(f.name))});(n.videos||[]).forEach(v=>{if(v.name.toLowerCase().includes(q.toLowerCase()))hits.push("Video: "+p.join(" / ")+" — "+v.name)})}walk(data.root,[]);alert(hits.length?hits.join("\n"):"Tidak ditemukan.")}
+function exportData(){const blob=new Blob([JSON.stringify(data)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jesika-intan-backup.json";a.click();URL.revokeObjectURL(a.href)}
+// Pindahkan gambar yang tersimpan di dalam data ke server
+async function publishData(parsed){
+ if(!parsed?.root||!parsed.siteName)throw new Error("File cadangan tidak valid.");
+ toast("Mengunggah data...");
+ async function walk(n){n.folders=n.folders||[];n.videos=n.videos||[];for(const v of n.videos)if(/^data:image\/(?!svg)/.test(v.image))v.image=await uploadImage(v.image);for(const f of n.folders)await walk(f)}
+ await walk(parsed.root);data=parsed;path=[];persist();render()}
+function importData(ev){const input=ev.target,file=input.files[0];if(!file)return;const r=new FileReader();r.onload=async()=>{try{await publishData(JSON.parse(r.result))}catch(e){toast("Gagal",2000);alert("Impor gagal: "+e.message)}input.value=""};r.readAsText(file)}
+// Data lama dari versi sebelumnya (masih tersimpan di browser ini)
+function readOld(){try{return JSON.parse(localStorage.getItem("ji-explorer-data"))}catch(e){return null}}
+async function moveOldData(){if(!confirm("Ganti isi website dengan data lama dari perangkat ini?"))return;try{await publishData(readOld())}catch(e){toast("Gagal",2000);alert(e.message)}}
+function resetDemo(){if(!confirm("Kembalikan seluruh isi ke contoh awal? Data saat ini akan diganti."))return;data=seed();path=[];persist();render();alert("Contoh awal dipulihkan.")}
+if(!LIHAT){
+document.getElementById("folderList").innerHTML='<div class="empty">Memuat...</div>';
+loadData().catch(()=>{document.getElementById("folderList").innerHTML='<div class="empty">Gagal memuat data. Periksa internet lalu muat ulang halaman.</div>'});
+}
+</script>
+<script>
+// Halaman saat file dibuka: buang tampilan utama, tampilkan gambar, lalu jalankan iklan
+if(LIHAT){
+ let file;try{file=sessionStorage.getItem("file")}catch(e){}
+ if(!file)location.replace(location.pathname);
+ else{
+  document.querySelectorAll(".app,#loginPage,#adminPanel,#editModal,#toast").forEach(el=>el.remove());
+  document.body.classList.add("lihat");
+  document.getElementById("halamanFile").hidden=false;
+  document.getElementById("gambar").src=file;
+  const src=sessionStorage.getItem("video");
+  if(src){
+   const img=document.getElementById("gambar"),v=document.createElement("video"),btn=document.querySelector("#halamanFile .play");
+   v.src=src;v.poster=file;v.playsInline=true;v.preload="metadata";img.replaceWith(v);
+   btn.style.cursor="pointer";btn.onclick=()=>v.play();
+   v.onplay=()=>{btn.hidden=true;v.controls=true};
+  }
+  // Mode uji: ?tesiklan=1 menyalakan, ?tesiklan=0 mematikan
+  let uji;try{uji=localStorage.getItem("tesiklan")==="1"}catch(e){}
+  if(uji)document.write(document.getElementById("kodeIklan").innerHTML);
+ }
+}
+</script>
+</body>
+</html>
