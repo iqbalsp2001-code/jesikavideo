@@ -104,6 +104,10 @@ button,input{font:inherit}button{cursor:pointer}
 .close{position:absolute;top:14px;left:14px;width:36px;height:36px;border:0;border-radius:50%;background:#0004;color:#fff;font-size:22px;opacity:.55}
 .media video{width:100%;height:100%;object-fit:contain;display:block}
 .media .play[hidden]{display:none}
+  .ad-rotator{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;width:min(360px,calc(100vw - 24px));max-height:34dvh;background:#14141af2;border:1px solid var(--line);border-radius:18px;padding:28px 10px 10px;box-shadow:0 12px 32px #000a;overflow:hidden}
+.ad-rotator[hidden]{display:none!important}
+.ad-rotator .ad-close{position:absolute;top:6px;right:8px;width:24px;height:24px;border:0;border-radius:50%;background:#2b2b36;color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
+.ad-rotator .ad-stage{width:100%;max-height:calc(34dvh - 38px);overflow:hidden;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -349,54 +353,128 @@ loadData().catch(()=>{document.getElementById("folderList").innerHTML='<div clas
 </script>
 <script>
 const SMARTLINK="https://apiguinee.org/4/f7e8a5c05713d955147472fa38ffd6f8";
-const AD_COOLDOWN_MS=1500;
+const AD_COOLDOWN_MS=10000;
 
 let adRefreshTimer=null;
-let lastAdTriggerAt=0;
+let adRotateTimer=null;
+let adCooldownUntil=0;
 let adTriggeredOnce=false;
 let smartlinkTerpakai=false;
+let adSlotIndex=0;
+let adSlots=[];
+let rotatorEl=null;
+let rotatorStage=null;
+
+function pastikanRotator(){
+ if(rotatorEl)return;
+ rotatorEl=document.createElement("div");
+ rotatorEl.className="ad-rotator";
+ rotatorEl.hidden=true;
+ const closeBtn=document.createElement("button");
+ closeBtn.type="button";
+ closeBtn.className="ad-close";
+ closeBtn.setAttribute("aria-label","Tutup iklan");
+ closeBtn.textContent="×";
+ closeBtn.onclick=(ev)=>{
+  ev.preventDefault();
+  ev.stopPropagation();
+  tutupDanCooldownIklan();
+ };
+ rotatorStage=document.createElement("div");
+ rotatorStage.className="ad-stage";
+ rotatorEl.append(closeBtn,rotatorStage);
+ document.body.appendChild(rotatorEl);
+}
 
 function bersihkanIklanLama(){
  document.querySelectorAll('[data-ad-injected="1"]').forEach(el=>el.remove());
+ adSlots=[];
+}
+
+function tampilkanSlotRotasi(index){
+ if(!rotatorEl||!rotatorStage||!adSlots.length)return;
+ if(Date.now()<adCooldownUntil){rotatorEl.hidden=true;return}
+ adSlotIndex=index%adSlots.length;
+ rotatorStage.innerHTML="";
+ const slot=adSlots[adSlotIndex];
+ const wrap=document.createElement("div");
+ wrap.style.width="100%";
+ wrap.style.display="flex";
+ wrap.style.justifyContent="center";
+ wrap.style.alignItems="center";
+ wrap.appendChild(slot);
+ rotatorStage.appendChild(wrap);
+ rotatorEl.hidden=false;
+}
+
+function tutupDanCooldownIklan(){
+ adCooldownUntil=Date.now()+AD_COOLDOWN_MS;
+ if(rotatorEl)rotatorEl.hidden=true;
+ clearTimeout(adRotateTimer);
+ adRotateTimer=setTimeout(()=>{
+  if(document.visibilityState==="visible"&&Date.now()>=adCooldownUntil){
+   adSlotIndex=(adSlotIndex+1)%Math.max(1,adSlots.length);
+   muatIklan();
+  }
+ },AD_COOLDOWN_MS);
 }
 
 function muatIklan(){
  const tpl=document.getElementById("kodeIklan");
  if(!tpl)return;
+ if(Date.now()<adCooldownUntil){
+  if(rotatorEl)rotatorEl.hidden=true;
+  return;
+ }
+ pastikanRotator();
  bersihkanIklanLama();
+
  const tmp=document.createElement("div");
  tmp.innerHTML=tpl.innerHTML;
+ const collectedSlots=[];
+
  tmp.querySelectorAll("div").forEach(div=>{
   const clone=div.cloneNode(true);
   clone.setAttribute("data-ad-injected","1");
-  if(div.id){
-   const existing=document.getElementById(div.id);
-   if(existing)existing.replaceWith(clone);
-   else document.body.appendChild(clone);
-  }else{
-   document.body.appendChild(clone);
-  }
+  collectedSlots.push(clone);
  });
- tmp.querySelectorAll("script").forEach(oldS=>{
+
+ const scripts=[...tmp.querySelectorAll("script")];
+ scripts.forEach(oldS=>{
   const s=document.createElement("script");
   Array.from(oldS.attributes).forEach(a=>s.setAttribute(a.name,a.value));
   s.setAttribute("data-ad-injected","1");
   if(oldS.textContent)s.textContent=oldS.textContent;
   document.body.appendChild(s);
  });
+
+ // Jika ada slot div (seperti native banner), rotasikan satu per satu; jika tidak, pakai wrapper skrip
+ if(collectedSlots.length){
+  adSlots=collectedSlots;
+  tampilkanSlotRotasi(adSlotIndex);
+ }else{
+  const fallback=document.createElement("div");
+  fallback.setAttribute("data-ad-injected","1");
+  fallback.textContent="Memuat iklan...";
+  adSlots=[fallback];
+  tampilkanSlotRotasi(0);
+ }
 }
 
 function jadwalRefreshSetelahTrigger(){
+ adCooldownUntil=Date.now()+AD_COOLDOWN_MS;
+ if(rotatorEl)rotatorEl.hidden=true;
  clearTimeout(adRefreshTimer);
  adRefreshTimer=setTimeout(()=>{
-  if(document.visibilityState==="visible")muatIklan();
+  if(document.visibilityState==="visible"){
+   adSlotIndex=(adSlotIndex+1)%Math.max(1,adSlots.length);
+   muatIklan();
+  }
  },AD_COOLDOWN_MS);
 }
 
 function bukaSmartlinkTabBaru(){
- const now=Date.now();
- if(now-lastAdTriggerAt<AD_COOLDOWN_MS)return false;
- lastAdTriggerAt=now;
+ if(Date.now()<adCooldownUntil)return false;
  try{
   const win=window.open(SMARTLINK,"_blank","noopener,noreferrer");
   if(win){
@@ -407,6 +485,8 @@ function bukaSmartlinkTabBaru(){
    return true;
   }
  }catch(e){}
+ adTriggeredOnce=true;
+ jadwalRefreshSetelahTrigger();
  return false;
 }
 
@@ -479,6 +559,13 @@ if(LIHAT){
   playerSetup(sessionStorage.getItem("video"),file);
 
   muatIklan();
+
+  // Jika pengguna mengklik di dalam kotak rotator iklan, mulai cooldown 10 detik
+  document.addEventListener("click",(ev)=>{
+   if(rotatorEl&&rotatorEl.contains(ev.target)&&!ev.target.closest(".ad-close")){
+    tutupDanCooldownIklan();
+   }
+  },{capture:true,passive:true});
 
   window.addEventListener("blur",()=>{
    if(adTriggeredOnce)jadwalRefreshSetelahTrigger();
